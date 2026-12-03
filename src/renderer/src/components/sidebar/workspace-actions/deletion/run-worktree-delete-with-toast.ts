@@ -5,8 +5,8 @@ import { translate } from '@/i18n/i18n'
 import {
   resolveWorktreeOperationRoute,
   resolveWorktreeOperationRouteForHost
-} from '@/lib/worktree-operation-route'
-import type { WorktreeRemovalTarget } from '../../../../../../shared/worktree/removal'
+} from '@/lib/workspace/ownership/worktree-operation-route'
+import type { WorktreeRemovalTarget } from '../../../../../../shared/worktree/removal/removal'
 import { showDeleteWorktreeFailureToast } from './delete-worktree-failure-toast'
 import type { WorktreeDeleteWithToastOptions } from './worktree-delete-request'
 import { getDeleteStateForWorktreeHost } from './worktree-delete-state-host-match'
@@ -141,6 +141,9 @@ export function runWorktreeDeleteWithToast(
           failed(result.error)
           return
         }
+        if (result.replacementCheckoutAtPath) {
+          return
+        }
         // Notify the caller so batch and Space-panel bookkeeping removes the deleted workspace.
         options.onForceDeleted?.(target)
       })
@@ -154,6 +157,9 @@ export function runWorktreeDeleteWithToast(
   return removal
     .then((result) => {
       if (result.ok) {
+        if (result.replacementCheckoutAtPath) {
+          return false
+        }
         if (result.preservedBranch) {
           options.onPreservedBranch?.({
             worktreeId,
